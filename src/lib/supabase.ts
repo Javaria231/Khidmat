@@ -1,0 +1,32 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+export const isSupabaseConfigured = Boolean(url && anonKey);
+
+let browserClient: SupabaseClient | null = null;
+export function getSupabase() {
+  if (!url || !anonKey) throw new Error('Supabase is not configured. Add the required environment variables.');
+  if (!browserClient) browserClient = createClient(url, anonKey);
+  return browserClient;
+}
+
+export function getRequestSupabase(accessToken: string) {
+  if (!url || !anonKey) throw new Error('Supabase is not configured.');
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+  });
+}
+
+export function getCatalogSupabase() {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !serviceKey) throw new Error('Catalog server credentials are not configured.');
+  return createClient(url, serviceKey, { auth: { persistSession: false } });
+}
+
+export function getBearerToken(request: Request) {
+  const authorization = request.headers.get('authorization') || '';
+  return authorization.startsWith('Bearer ') ? authorization.slice(7) : null;
+}
